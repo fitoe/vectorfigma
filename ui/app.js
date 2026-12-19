@@ -180,7 +180,24 @@
   const presentTitle = document.getElementById('presentTitle');
 
   let state = null, tool = 'select', leftTab = 'layers', rightTab = 'design';
-  let zoom = 0.92, panX = 40, panY = 30, drag = null;
+  let zoom = 0.92, panX = 40, panY = 30, drag = null, redline = null;
+
+  function openFigmaInlineText(n) {
+    const [ax, ay] = absPos(n);
+    const sx = panX + ax * zoom, sy = panY + ay * zoom;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = n.text || '';
+    inp.style.cssText = `position:absolute;left:${sx}px;top:${sy}px;width:${Math.max(120, n.w * zoom)}px;height:${Math.max(28, n.h * zoom)}px;font:${n.font_weight || 700} ${(n.font_size || 16) * zoom}px Inter,sans-serif;background:rgba(15,23,42,0.92);color:#fff;border:1.5px solid #0d99ff;border-radius:6px;padding:2px 8px;outline:none;z-index:80;`;
+    canvas.parentElement.appendChild(inp);
+    inp.focus(); inp.select();
+    const done = async (save) => {
+      if (!inp.parentElement) return;
+      const v = inp.value; inp.remove();
+      if (save) applyState(await rpc('update_node', { id: n.id, text: v }));
+    };
+    inp.onkeydown = (ev) => { if (ev.key === 'Enter') done(true); else if (ev.key === 'Escape') done(false); };
+    inp.onblur = () => done(true);
+  }
 
   function screenToWorld(sx, sy) { return [(sx - panX) / zoom, (sy - panY) / zoom]; }
   function absPos(n) {
@@ -283,10 +300,29 @@
       }
     }
 
-    if (drag && drag.mode === 'draw' && drag.box) {
+    if (drag && (drag.mode === 'draw' || drag.mode === 'resize') && drag.box) {
       const [x, y, w, h] = drag.box;
       ctx.strokeStyle = '#0d99ff'; ctx.lineWidth = 1.4 / zoom; ctx.setLineDash([4 / zoom, 3 / zoom]);
       ctx.strokeRect(x, y, w, h); ctx.setLineDash([]);
+    }
+    if (drag && drag.mode === 'marquee' && drag.box) {
+      const [x, y, w, h] = drag.box;
+      ctx.fillStyle = 'rgba(13,153,255,0.16)'; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#0d99ff'; ctx.lineWidth = 1.2 / zoom; ctx.strokeRect(x, y, w, h);
+    }
+    if (redline) {
+      const [ax0, ay0, ax1, ay1] = redline.a, [bx0, by0, bx1, by1] = redline.b;
+      ctx.strokeStyle = '#ff3b30'; ctx.fillStyle = '#ff3b30'; ctx.lineWidth = 1.2 / zoom; ctx.font = `700 ${10 / zoom}px monospace`;
+      if (bx0 > ax1 || ax0 > bx1) {
+        const lx = bx0 > ax1 ? ax1 : bx1, rx = bx0 > ax1 ? bx0 : ax0, ym = (ay0 + ay1) / 2;
+        ctx.beginPath(); ctx.moveTo(lx, ym); ctx.lineTo(rx, ym); ctx.stroke();
+        ctx.fillText(`${Math.round(rx - lx)}`, (lx + rx) / 2 - 8 / zoom, ym - 4 / zoom);
+      }
+      if (by0 > ay1 || ay0 > by1) {
+        const ty = by0 > ay1 ? ay1 : by1, by = by0 > ay1 ? by0 : ay0, xm = (ax0 + ax1) / 2;
+        ctx.beginPath(); ctx.moveTo(xm, ty); ctx.lineTo(xm, by); ctx.stroke();
+        ctx.fillText(`${Math.round(by - ty)}`, xm + 4 / zoom, (ty + by) / 2);
+      }
     }
     ctx.restore();
     zoomLbl.textContent = `${Math.round(zoom * 100)}%`;
@@ -494,7 +530,19 @@
       setTool('select'); return;
     }
     if (tool === 'select' && state) {
-      // Hit test deepest child first
+      // Corner handle resize on single selected node
+      if (state.selection.length === 1) {
+        const sel = state.nodes[state.selection[0]];
+        if (sel) {
+          const [ax, ay] = absPos(sel), hr = 8 / zoom;
+          for (const [k, hx, hy] of [['nw', ax, ay], ['ne', ax + sel.w, ay], ['se', ax + sel.w, ay + sel.h], ['sw', ax, ay + sel.h]]) {
+            if (Math.hypot(hx - wx, hy - wy) < hr) {
+              drag = { mode: 'resize', id: sel.id, k, ox: ax, oy: ay, ow: sel.w, oh: sel.h, sx: sel.x, sy: sel.y, box: [ax, ay, sel.w, sel.h] };
+              return;
+            }
+          }
+        }
+      }
       const all = Object.values(state.nodes).filter((n) => n.visible).reverse();
       let hit = null;
       for (const n of all) {
@@ -502,9 +550,12 @@
         if (wx >= ax && wx <= ax + n.w && wy >= ay && wy <= ay + n.h) { hit = n; if (n.parent_id) break; }
       }
       if (hit) {
-        applyState(await rpc('select', { ids: [hit.id] }));
+        applyState(await rpc('select', { ids: e.shiftKey ? Array.from(new Set([...state.selection, hit.id])) : [hit.id] }));
         drag = { mode: 'move', id: hit.id, ox: wx, oy: wy, sx: hit.x, sy: hit.y };
-      } else applyState(await rpc('select', { ids: [] }));
+      } else {
+        applyState(await rpc('select', { ids: [] }));
+        drag = { mode: 'marquee', ox: wx, oy: wy, box: [wx, wy, 0, 0] };
+      }
       return;
     }
     if (tool === 'text') {
@@ -517,14 +568,44 @@
     }
   });
 
+  canvas.addEventListener('dblclick', (e) => {
+    if (!state) return;
+    const r = canvas.getBoundingClientRect(), [wx, wy] = screenToWorld(e.clientX - r.left, e.clientY - r.top);
+    for (const n of Object.values(state.nodes).filter((x) => x.visible && x.text != null).reverse()) {
+      const [ax, ay] = absPos(n);
+      if (wx >= ax && wx <= ax + n.w && wy >= ay && wy <= ay + n.h) { openFigmaInlineText(n); return; }
+    }
+  });
+
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
     const r = canvas.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
     const [wx, wy] = screenToWorld(sx, sy);
+    if (!drag && e.altKey && state && state.selection.length === 1) {
+      const sel = state.nodes[state.selection[0]];
+      const hov = Object.values(state.nodes).reverse().find((n) => n.visible && n.id !== sel.id && (() => { const [ax, ay] = absPos(n); return wx >= ax && wx <= ax + n.w && wy >= ay && wy <= ay + n.h; })());
+      if (sel && hov) {
+        const [ax, ay] = absPos(sel), [bx, by] = absPos(hov);
+        redline = { a: [ax, ay, ax + sel.w, ay + sel.h], b: [bx, by, bx + hov.w, by + hov.h] };
+        render(); return;
+      }
+    } else if (redline) { redline = null; render(); }
+
+    if (!drag) return;
     if (drag.mode === 'pan') { panX = drag.ox + (sx - drag.sx); panY = drag.oy + (sy - drag.sy); render(); }
-    else if (drag.mode === 'draw') {
-      drag.box = [Math.min(drag.ox, wx), Math.min(drag.oy, wy), Math.max(8, Math.abs(wx - drag.ox)), Math.max(8, Math.abs(wy - drag.oy))];
+    else if (drag.mode === 'marquee') {
+      drag.box = [Math.min(drag.ox, wx), Math.min(drag.oy, wy), Math.abs(wx - drag.ox), Math.abs(wy - drag.oy)];
       render();
+    } else if (drag.mode === 'draw') {
+      let w = Math.max(8, Math.abs(wx - drag.ox)), h = Math.max(8, Math.abs(wy - drag.oy));
+      if (e.shiftKey) { const s = Math.max(w, h); w = s; h = s; }
+      drag.box = [Math.min(drag.ox, wx), Math.min(drag.oy, wy), w, h]; render();
+    } else if (drag.mode === 'resize') {
+      let x0 = drag.ox, y0 = drag.oy, x1 = drag.ox + drag.ow, y1 = drag.oy + drag.oh;
+      if (drag.k.includes('w')) x0 = wx; if (drag.k.includes('e')) x1 = wx;
+      if (drag.k.includes('n')) y0 = wy; if (drag.k.includes('s')) y1 = wy;
+      let nw = Math.max(12, Math.abs(x1 - x0)), nh = Math.max(12, Math.abs(y1 - y0));
+      if (e.shiftKey) { const sc = Math.max(nw / drag.ow, nh / drag.oh); nw = drag.ow * sc; nh = drag.oh * sc; }
+      drag.box = [Math.min(x0, x1), Math.min(y0, y1), nw, nh]; render();
     }
   });
 
@@ -535,6 +616,15 @@
     if (cur.mode === 'move') {
       const dx = wx - cur.ox, dy = wy - cur.oy;
       if (Math.hypot(dx, dy) > 2) applyState(await rpc('update_node', { id: cur.id, x: cur.sx + dx, y: cur.sy + dy }));
+    } else if (cur.mode === 'marquee') {
+      const [bx, by, bw, bh] = cur.box;
+      if (bw > 4 && bh > 4 && state) {
+        const ids = Object.values(state.nodes).filter((n) => { const [ax, ay] = absPos(n); return n.visible && ax <= bx + bw && ax + n.w >= bx && ay <= by + bh && ay + n.h >= by; }).map((n) => n.id);
+        applyState(await rpc('select', { ids }));
+      } else render();
+    } else if (cur.mode === 'resize') {
+      const [nx, ny, nw, nh] = cur.box;
+      applyState(await rpc('update_node', { id: cur.id, x: cur.sx + (nx - cur.ox), y: cur.sy + (ny - cur.oy), w: nw, h: nh }));
     } else if (cur.mode === 'draw') {
       const [x, y, w, h] = cur.box;
       applyState(await rpc('add_node', { node_type: cur.nt, x, y, w: w < 10 ? 220 : w, h: h < 10 ? 140 : h }));
