@@ -1,0 +1,36 @@
+name: Release Desktop Binaries
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: vectorfigma-windows-x86_64.exe
+            bin: target/release/vectorfigma.exe
+          - os: macos-latest
+            artifact: vectorfigma-macos-arm64
+            bin: target/release/vectorfigma
+          - os: ubuntu-latest
+            artifact: vectorfigma-linux-x86_64
+            bin: target/release/vectorfigma
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: vectorfigma }
+      - uses: actions/checkout@v4
+        with: { repository: fitoe/vectorfilm, path: vectorfilm }
+      - uses: dtolnay/rust-toolchain@stable
+      - working-directory: vectorfigma
+        run: cargo build --release
+      - working-directory: vectorfigma
+        shell: bash
+        run: cp "${{ matrix.bin }}" "${{ matrix.artifact }}"
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with: { files: "vectorfigma/${{ matrix.artifact }}" }

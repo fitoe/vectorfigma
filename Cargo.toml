@@ -1,0 +1,10 @@
+[package]
+name = "vectorfigma"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "VectorFigma — Open-source Figma UI3 clone (Auto Layout, Components/Instances, Prototype Present, Dev Mode CSS/Tailwind, Comments) powered by VectorFilm Editor Framework"
+
+[dependencies]
+serde_json = "1"
+vectorfilm-plugin-editor = { path = "../vectorfilm/plugins/vectorfilm-plugin-editor" }

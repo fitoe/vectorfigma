@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VectorFigma — Figma UI3 Online Design & Prototype Studio</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Left Rail: Pages + Layers / Assets -->
+  <aside class="left-rail">
+    <div class="file-hd">
+      <a class="file-title" href="./index.html" style="color:inherit;text-decoration:none;"><div class="f-logo">VF</div><span>VectorFigma</span></a>
+      <div style="display:flex;gap:4px;">
+        <button class="btn-sm" id="btnUndo" title="Ctrl+Z">↶</button>
+        <button class="btn-sm" id="btnRedo" title="Ctrl+Y">↷</button>
+      </div>
+    </div>
+    <div class="pages-box">
+      <div class="pages-hd"><span>Pages</span><button class="btn-sm" id="btnAddPage" style="height:20px;padding:0 6px;">+</button></div>
+      <div id="pageList"></div>
+    </div>
+    <div class="rail-tabs">
+      <button class="rtab active" data-ltab="layers">Layers</button>
+      <button class="rtab" data-ltab="assets">Assets</button>
+    </div>
+    <div class="tree-body" id="leftTree"></div>
+  </aside>
+
+  <!-- Center Infinite Canvas + Figma UI3 Floating Bottom Toolbar -->
+  <main class="stage-wrap">
+    <canvas id="canvas"></canvas>
+    <div class="zoom-pill">
+      <span id="zoomLbl">100%</span>
+      <button class="btn-sm" id="btnResetView" style="height:20px;padding:0 6px;">Fit</button>
+    </div>
+    <div class="floating-dock">
+      <button class="ftool active" data-tool="select" title="Move (V)"><svg viewBox="0 0 24 24"><path d="M4 3l7.5 18 2.5-6.5L20.5 12 4 3z"/></svg></button>
+      <button class="ftool" data-tool="frame" title="Frame (F)"><svg viewBox="0 0 24 24"><line x1="22" y1="6" x2="2" y2="6"/><line x1="22" y1="18" x2="2" y2="18"/><line x1="6" y1="2" x2="6" y2="22"/><line x1="18" y1="2" x2="18" y2="22"/></svg></button>
+      <button class="ftool" data-tool="rect" title="Rectangle (R)"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/></svg></button>
+      <button class="ftool" data-tool="ellipse" title="Ellipse (O)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></button>
+      <button class="ftool" data-tool="text" title="Text (T)"><svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="12" y1="4" x2="12" y2="20"/><line x1="9" y1="20" x2="15" y2="20"/></svg></button>
+      <button class="ftool" data-tool="comment" title="Comment (C)"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+      <button class="ftool" data-tool="pan" title="Hand (H)"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.8 2.8L7 21h9a4 4 0 0 0 4-4v-4a2 2 0 0 0-2-2z"/></svg></button>
+      <div class="dock-sep"></div>
+      <button class="dev-pill" id="btnDevToggle" title="Toggle Dev Mode">&lt;/&gt;</button>
+    </div>
+  </main>
+
+  <!-- Right Inspector: Present + Design / Prototype / Dev Mode -->
+  <aside class="right-rail">
+    <div class="insp-top">
+      <div style="display:flex;gap:10px;">
+        <button class="rtab active" data-rtab="design" style="height:44px;">Design</button>
+        <button class="rtab" data-rtab="prototype" style="height:44px;">Prototype</button>
+        <button class="rtab" data-rtab="dev" style="height:44px;">Dev</button>
+      </div>
+      <button class="btn-present" id="btnPresent" title="Play Interactive Prototype">▶ Present</button>
+    </div>
+    <div class="insp-body" id="inspBody"></div>
+  </aside>
+
+  <!-- Interactive Prototype Present Modal -->
+  <div class="present-modal" id="presentModal">
+    <div class="present-bar">
+      <strong id="presentTitle">Prototype Preview</strong>
+      <span style="color:#a1a1aa">点击带有蓝色原型连线的按钮跳转画面</span>
+      <button class="btn-sm" id="btnClosePresent">✕ 退出</button>
+    </div>
+    <div class="present-stage" id="presentStage"></div>
+  </div>
+
+  <script src="./figma-app.js"></script>
+</body>
+</html>

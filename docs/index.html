@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VectorFigma — 开源 Figma UI3 在线界面设计与原型工具</title>
+  <style>
+    :root { --bg:#0c0c0f; --card:rgba(28,28,34,0.86); --border:rgba(255,255,255,0.1); --text:#f4f4f5; --muted:#a1a1aa; --blue:#0d99ff; --purple:#9747ff; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { background:radial-gradient(960px 500px at 18% -8%,rgba(151,71,255,0.22),transparent 58%),radial-gradient(900px 460px at 84% 0%,rgba(13,153,255,0.2),transparent 58%),var(--bg); color:var(--text); font-family:"Inter","Microsoft YaHei",system-ui,sans-serif; line-height:1.6; }
+    a { color:inherit; text-decoration:none; }
+    .nav { position:sticky; top:0; z-index:40; backdrop-filter:blur(14px); background:rgba(12,12,15,0.84); border-bottom:1px solid var(--border); }
+    .nav-in { max-width:1160px; margin:0 auto; padding:13px 24px; display:flex; align-items:center; justify-content:space-between; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:16px; }
+    .logo { width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#0d99ff,#9747ff); display:grid; place-items:center; color:#fff; font-size:13px; font-weight:900; }
+    .actions { display:flex; gap:10px; align-items:center; }
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:9px; font-size:13px; font-weight:600; border:1px solid var(--border); background:rgba(255,255,255,0.05); cursor:pointer; transition:.18s; }
+    .btn:hover { background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.26); }
+    .btn.primary { background:linear-gradient(135deg,#0d99ff,#9747ff); border-color:transparent; color:#fff; }
+    .wrap { max-width:1160px; margin:0 auto; padding:0 24px; }
+    .hero { padding:48px 0 36px; text-align:center; }
+    .pill { display:inline-flex; padding:5px 14px; border-radius:999px; font-size:12px; font-weight:600; color:#c4b5fd; background:rgba(151,71,255,0.16); border:1px solid rgba(151,71,255,0.4); margin-bottom:16px; }
+    h1 { font-size:clamp(34px,5vw,54px); line-height:1.12; letter-spacing:-0.03em; margin-bottom:14px; }
+    .grad { background:linear-gradient(135deg,#fff 15%,#60a5fa 55%,#c084fc 95%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .sub { max-width:680px; margin:0 auto 24px; color:var(--muted); font-size:15.5px; }
+    .cta-row { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-bottom:32px; }
+    .shell { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:#1e1e1e; box-shadow:0 28px 90px rgba(0,0,0,0.68); }
+    .bar { display:flex; align-items:center; justify-content:space-between; padding:10px 16px; background:#2c2c2c; border-bottom:1px solid #181818; font-size:12px; color:var(--muted); }
+    .dots { display:flex; gap:6px; } .dots span { width:10px; height:10px; border-radius:50%; }
+    .dots span:nth-child(1){background:#ef4444;} .dots span:nth-child(2){background:#f59e0b;} .dots span:nth-child(3){background:#10b981;}
+    iframe { width:100%; height:640px; border:none; display:block; }
+    .grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; padding:48px 0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; }
+    .card h3 { font-size:15px; margin-bottom:6px; } .card p { font-size:13px; color:var(--muted); }
+    footer { border-top:1px solid var(--border); padding:26px 0; color:var(--muted); font-size:12.5px; }
+    @media (max-width:860px){ .grid{grid-template-columns:repeat(2,1fr);} }
+  </style>
+</head>
+<body>
+  <nav class="nav"><div class="nav-in">
+    <a class="brand" href="#"><div class="logo">VF</div><span>VectorFigma</span></a>
+    <div class="actions">
+      <a class="btn" href="https://github.com/fitoe/vectorfigma/releases/download/v0.1.0/vectorfigma-windows-x86_64.exe">⬇️ 下载 Windows 版 (.exe)</a>
+      <a class="btn" href="https://github.com/fitoe/vectorfigma" target="_blank" rel="noopener">GitHub ★</a>
+      <a class="btn primary" href="./app.html">全屏在线使用 →</a>
+    </div>
+  </div></nav>
+  <section class="hero"><div class="wrap">
+    <div class="pill">开源免费 · Figma UI3 · Rust 无头内核驱动</div>
+    <h1><span class="grad">浏览器与桌面双栖的开源 Figma 复刻版</span></h1>
+    <p class="sub">Auto Layout 自动布局、主组件与实例实时联动、Prototype 原型连线与交互演示（▶ Present）、Dev Mode 一键生成 CSS Flexbox / Tailwind 代码与画布评论。</p>
+    <div class="cta-row">
+      <a class="btn primary" href="./app.html">🚀 全屏打开在线设计台</a>
+      <a class="btn" href="https://github.com/fitoe/vectorfigma/releases/download/v0.1.0/vectorfigma-windows-x86_64.exe">⬇️ 下载 Rust 桌面版 (.exe)</a>
+      <a class="btn" href="https://fitoe.github.io/vectorfilm/" target="_blank" rel="noopener">VectorFilm 引擎</a>
+    </div>
+    <div class="shell">
+      <div class="bar"><div class="dots"><span></span><span></span><span></span></div><span>VectorFigma UI3 · 下方可直接体验 Auto Layout / 组件同步 / ▶ 原型演示 / Dev Mode</span><a href="./app.html" style="color:#0d99ff;font-weight:600;">全屏模式 ↗</a></div>
+      <iframe src="./app.html" title="VectorFigma Online"></iframe>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>📐 Auto Layout 自动布局</h3><p>横/竖排 Flexbox 自动布局、实时 Gap 与 Padding 计算，改参数即刻重排子元素。</p></div>
+      <div class="card"><h3>❖ 组件与实时实例联动</h3><p>创建主组件与实例，修改主组件配色、圆角或阴影时，所有画板实例自动同步。</p></div>
+      <div class="card"><h3>▶ 交互原型与 Present</h3><p>可视化蓝色贝塞尔原型连线，一键全屏 Present 点击按钮跳转真实体验。</p></div>
+      <div class="card"><h3>&lt;/&gt; Dev Mode 代码检查</h3><p>选中任意 Frame 或组件实时输出标准 CSS Flexbox 与 Tailwind 类名，一键复制。</p></div>
+    </div>
+  </div></section>
+  <footer><div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <span>© 2026 VectorFigma · Apache-2.0 Open Source</span>
+    <div style="display:flex;gap:16px;"><a href="./app.html">在线设计台</a><a href="https://github.com/fitoe/vectorfigma" target="_blank">GitHub</a><a href="https://fitoe.github.io/vectordraw/" target="_blank">VectorDraw</a><a href="https://fitoe.github.io/vectorfilm/" target="_blank">VectorFilm</a></div>
+  </div></footer>
+</body>
+</html>
